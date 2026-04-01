@@ -10,8 +10,8 @@ fun Note.toEntity(): NoteEntity {
         title = title,
         content = content,
         color = color,
-        importance = importance.name,
-        selfDestructDate = selfDestructDate?.time,
+        importance = importance.ordinal,
+        deadline = selfDestructDate?.time,
         done = done,
         createdAt = createdAt.time,
         changedAt = changedAt.time
@@ -24,12 +24,8 @@ fun NoteEntity.toNote(): Note {
         title = title,
         content = content,
         color = color,
-        importance = try {
-            Importance.valueOf(importance)
-        } catch (_: Exception) {
-            Importance.NORMAL
-        },
-        selfDestructDate = selfDestructDate?.let { Date(it) },
+        importance = Importance.entries.getOrElse(importance) { Importance.NORMAL },
+        selfDestructDate = deadline?.let { Date(it) },
         done = done,
         createdAt = Date(createdAt),
         changedAt = Date(changedAt)

@@ -11,8 +11,8 @@ data class NoteEntity(
     @ColumnInfo(name = "title") val title: String,
     @ColumnInfo(name = "content") val content: String,
     @ColumnInfo(name = "color") val color: Int,
-    @ColumnInfo(name = "importance") val importance: String,
-    @ColumnInfo(name = "self_destruct_date") val selfDestructDate: Long?,
+    @ColumnInfo(name = "importance") val importance: Int,
+    @ColumnInfo(name = "deadline") val deadline: Long?,
     @ColumnInfo(name = "done") val done: Boolean,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "changed_at") val changedAt: Long
