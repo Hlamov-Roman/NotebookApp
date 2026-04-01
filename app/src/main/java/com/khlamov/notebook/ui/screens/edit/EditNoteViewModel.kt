@@ -4,12 +4,52 @@ import android.graphics.Color
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import com.khlamov.notebook.data.NoteStore
+import com.khlamov.notebook.model.Note
 
-class EditNoteViewModel : ViewModel() {
+class EditNoteViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
+
+    private val noteId: String? = savedStateHandle[EditNoteDestination.NOTE_ID_ARG]
 
     var uiState by mutableStateOf(NoteUiState())
         private set
+
+    init {
+        if (noteId != null) {
+            val note = NoteStore.notebook.notes.find { it.uid == noteId }
+            if (note != null) {
+                val hsv = floatArrayOf(0f, 1f, 1f)
+                Color.colorToHSV(note.color, hsv)
+                uiState = NoteUiState(
+                    title = note.title,
+                    content = note.content,
+                    importance = note.importance,
+                    color = note.color,
+                    destructEnabled = note.selfDestructDate != null,
+                    destructDate = note.selfDestructDate,
+                    isEntryValid = note.title.isNotBlank(),
+                    pickerHue = hsv[0],
+                    pickerSaturation = hsv[1],
+                    pickerBrightness = hsv[2]
+                )
+            }
+        }
+    }
+
+    fun saveNote() {
+        val note = Note(
+            uid = noteId ?: java.util.UUID.randomUUID().toString(),
+            title = uiState.title,
+            content = uiState.content,
+            importance = uiState.importance,
+            color = uiState.color,
+            selfDestructDate = if (uiState.destructEnabled) uiState.destructDate else null
+        )
+        NoteStore.notebook.addOrUpdate(note)
+        NoteStore.save()
+    }
 
     fun handleAction(action: UpdateAction) {
         uiState = when (action) {

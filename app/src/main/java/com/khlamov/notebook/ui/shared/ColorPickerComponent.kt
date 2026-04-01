@@ -1,5 +1,14 @@
 package com.khlamov.notebook.ui.shared
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,6 +28,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -41,6 +51,11 @@ fun ColorPickerDialog(
     onDismiss: () -> Unit
 ) {
     val currentColor = Color.hsv(hue, saturation, brightness)
+    val animatedColor by animateColorAsState(
+        targetValue = currentColor,
+        animationSpec = tween(300),
+        label = "colorPreview"
+    )
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -51,7 +66,7 @@ fun ColorPickerDialog(
                     modifier = Modifier
                         .size(48.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(currentColor)
+                        .background(animatedColor)
                         .border(2.dp, Color.Black, RoundedCornerShape(12.dp))
                 )
 
@@ -108,6 +123,37 @@ private fun ColorPicker(
     onColorChange: (Float, Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val animatedHueFraction by animateFloatAsState(
+        targetValue = hue / 360f,
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = 400f),
+        label = "hue"
+    )
+    val animatedSatFraction by animateFloatAsState(
+        targetValue = 1f - saturation,
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = 400f),
+        label = "saturation"
+    )
+
+    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
+    val pulseScale by infiniteTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.8f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "pulseScale"
+    )
+    val pulseAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.5f,
+        targetValue = 0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "pulseAlpha"
+    )
+
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -139,9 +185,16 @@ private fun ColorPicker(
             )
         )
 
-        val crossX = (hue / 360f) * size.width
-        val crossY = (1f - saturation) * size.height
+        val crossX = animatedHueFraction * size.width
+        val crossY = animatedSatFraction * size.height
         val crossRadius = 12.dp.toPx()
+
+        drawCircle(
+            color = Color.White.copy(alpha = pulseAlpha),
+            radius = crossRadius * pulseScale,
+            center = Offset(crossX, crossY),
+            style = Stroke(width = 2.dp.toPx())
+        )
 
         drawCircle(
             color = Color.hsv(hue, saturation, brightness),
