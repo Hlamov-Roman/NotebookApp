@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.SavedStateHandle
 import com.khlamov.notebook.ui.navigation.NavigationDestination
 import com.khlamov.notebook.ui.screens.edit.components.ColorSelector
 import com.khlamov.notebook.ui.screens.edit.components.ContentField
@@ -34,6 +35,10 @@ import com.khlamov.notebook.ui.theme.NotebookAppTheme
 object EditNoteDestination : NavigationDestination {
     override val route = "edit_note"
     override val title = "Заметка"
+    const val NOTE_ID_ARG = "noteId"
+    val routeWithArgs = "$route?$NOTE_ID_ARG={$NOTE_ID_ARG}"
+    fun createRoute(noteId: String? = null) =
+        if (noteId != null) "$route?$NOTE_ID_ARG=$noteId" else route
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -87,7 +92,10 @@ fun EditNoteScreen(
             )
 
             Button(
-                onClick = onNavigateBack,
+                onClick = {
+                    viewModel.saveNote()
+                    onNavigateBack()
+                },
                 enabled = state.isEntryValid,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -144,7 +152,7 @@ private fun NoteInputForm(
 fun EditNoteScreenPreview() {
     NotebookAppTheme {
         EditNoteScreen(
-            viewModel = EditNoteViewModel(),
+            viewModel = EditNoteViewModel(SavedStateHandle()),
             onNavigateBack = {}
         )
     }
