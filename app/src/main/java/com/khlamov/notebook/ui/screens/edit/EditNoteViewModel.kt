@@ -6,10 +6,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import com.khlamov.notebook.data.NoteStore
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
+import com.khlamov.notebook.data.ServiceLocator
+import com.khlamov.notebook.domain.usecase.GetNoteByIdUseCase
+import com.khlamov.notebook.domain.usecase.SaveNoteUseCase
 import com.khlamov.notebook.model.Note
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import java.util.UUID
 
-class EditNoteViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
+class EditNoteViewModel(
+    savedStateHandle: SavedStateHandle,
+    private val getNoteByIdUseCase: GetNoteByIdUseCase,
+    private val saveNoteUseCase: SaveNoteUseCase
+) : ViewModel() {
 
     private val noteId: String? = savedStateHandle[EditNoteDestination.NOTE_ID_ARG]
 
@@ -18,8 +32,8 @@ class EditNoteViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
 
     init {
         if (noteId != null) {
-            val note = NoteStore.notebook.notes.find { it.uid == noteId }
-            if (note != null) {
+            viewModelScope.launch {
+                val note = getNoteByIdUseCase(noteId).filterNotNull().first()
                 val hsv = floatArrayOf(0f, 1f, 1f)
                 Color.colorToHSV(note.color, hsv)
                 uiState = NoteUiState(
@@ -39,16 +53,17 @@ class EditNoteViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
     }
 
     fun saveNote() {
-        val note = Note(
-            uid = noteId ?: java.util.UUID.randomUUID().toString(),
-            title = uiState.title,
-            content = uiState.content,
-            importance = uiState.importance,
-            color = uiState.color,
-            selfDestructDate = if (uiState.destructEnabled) uiState.destructDate else null
-        )
-        NoteStore.notebook.addOrUpdate(note)
-        NoteStore.save()
+        viewModelScope.launch {
+            val note = Note(
+                uid = noteId ?: UUID.randomUUID().toString(),
+                title = uiState.title,
+                content = uiState.content,
+                importance = uiState.importance,
+                color = uiState.color,
+                selfDestructDate = if (uiState.destructEnabled) uiState.destructDate else null
+            )
+            saveNoteUseCase(note)
+        }
     }
 
     fun handleAction(action: UpdateAction) {
@@ -93,5 +108,20 @@ class EditNoteViewModel(savedStateHandle: SavedStateHandle) : ViewModel() {
 
     private fun validateInput(state: NoteUiState = uiState): Boolean {
         return state.title.isNotBlank()
+    }
+
+    companion object {
+        val Factory: ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
+                val handle = extras.createSavedStateHandle()
+                val repository = ServiceLocator.noteRepository
+                return EditNoteViewModel(
+                    savedStateHandle = handle,
+                    getNoteByIdUseCase = GetNoteByIdUseCase(repository),
+                    saveNoteUseCase = SaveNoteUseCase(repository)
+                ) as T
+            }
+        }
     }
 }

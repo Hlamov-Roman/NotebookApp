@@ -22,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.SavedStateHandle
 import com.khlamov.notebook.ui.navigation.NavigationDestination
 import com.khlamov.notebook.ui.screens.edit.components.ColorSelector
 import com.khlamov.notebook.ui.screens.edit.components.ContentField
@@ -143,17 +142,6 @@ private fun NoteInputForm(
             onEnabledChange = { onAction(UpdateAction.DestructEnabled(it)) },
             date = state.destructDate,
             onDateSelected = { onAction(UpdateAction.DestructDate(it)) }
-        )
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun EditNoteScreenPreview() {
-    NotebookAppTheme {
-        EditNoteScreen(
-            viewModel = EditNoteViewModel(SavedStateHandle()),
-            onNavigateBack = {}
         )
     }
 }
