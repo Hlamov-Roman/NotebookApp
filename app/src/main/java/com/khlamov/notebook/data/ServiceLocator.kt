@@ -1,7 +1,9 @@
 package com.khlamov.notebook.data
 
+import android.content.Context
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import com.khlamov.notebook.data.local.NotesLocalDataSource
+import com.khlamov.notebook.data.local.db.AppDatabase
 import com.khlamov.notebook.data.remote.api.TodoApiService
 import com.khlamov.notebook.data.remote.datasource.NotesRemoteDataSource
 import com.khlamov.notebook.data.repository.NoteRepositoryImpl
@@ -15,7 +17,6 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
-import java.io.File
 import java.util.concurrent.TimeUnit
 
 object ServiceLocator {
@@ -28,9 +29,9 @@ object ServiceLocator {
     lateinit var noteRepository: NoteRepository
         private set
 
-    fun init(filesDir: File) {
-        val notebook = FileNotebook()
-        val localDataSource = NotesLocalDataSource(notebook, File(filesDir, "notes.json"))
+    fun init(context: Context) {
+        val database = AppDatabase.create(context)
+        val localDataSource = NotesLocalDataSource(database.noteDao())
 
         val apiService = createApiService()
         val remoteDataSource = NotesRemoteDataSource(apiService)

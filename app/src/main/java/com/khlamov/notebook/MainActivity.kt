@@ -13,7 +13,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        ServiceLocator.init(filesDir)
+        ServiceLocator.init(applicationContext)
 
         setContent {
             NotebookAppTheme {

@@ -1,52 +1,40 @@
 package com.khlamov.notebook.data.local
 
-import com.khlamov.notebook.data.FileNotebook
+import com.khlamov.notebook.data.local.db.NoteDao
+import com.khlamov.notebook.data.local.db.toEntity
+import com.khlamov.notebook.data.local.db.toNote
 import com.khlamov.notebook.model.Note
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import java.io.File
+import org.slf4j.LoggerFactory
 
-class NotesLocalDataSource(
-    private val notebook: FileNotebook,
-    private val file: File
-) {
+class NotesLocalDataSource(private val noteDao: NoteDao) {
 
-    private val _notesFlow = MutableStateFlow<List<Note>>(emptyList())
+    private val log = LoggerFactory.getLogger(NotesLocalDataSource::class.java)
 
-    init {
-        notebook.loadFromFile(file)
-        refreshFlow()
+    fun getAllNotes(): Flow<List<Note>> =
+        noteDao.getAllNotes().map { entities -> entities.map { it.toNote() } }
+
+    fun getNoteById(uid: String): Flow<Note?> =
+        noteDao.getNoteById(uid).map { it?.toNote() }
+
+    suspend fun currentNotes(): List<Note> =
+        noteDao.getAllNotes().first().map { it.toNote() }
+
+    suspend fun saveNote(note: Note) {
+        noteDao.insertOrUpdate(note.toEntity())
+        log.info("saveNote: uid={}, title='{}'", note.uid, note.title)
     }
 
-    fun getAllNotes(): Flow<List<Note>> = _notesFlow.asStateFlow()
-
-    fun currentNotes(): List<Note> = _notesFlow.value
-
-    fun getNoteById(uid: String): Flow<Note?> = _notesFlow.map { notes ->
-        notes.find { it.uid == uid }
+    suspend fun deleteNote(uid: String) {
+        noteDao.deleteById(uid)
+        log.info("deleteNote: uid={}", uid)
     }
 
-    fun saveNote(note: Note) {
-        notebook.addOrUpdate(note)
-        notebook.saveToFile(file)
-        refreshFlow()
-    }
-
-    fun deleteNote(uid: String) {
-        notebook.delete(uid)
-        notebook.saveToFile(file)
-        refreshFlow()
-    }
-
-    fun replaceAll(notes: List<Note>) {
-        notebook.replaceAll(notes)
-        notebook.saveToFile(file)
-        refreshFlow()
-    }
-
-    private fun refreshFlow() {
-        _notesFlow.value = notebook.notes
+    suspend fun replaceAll(notes: List<Note>) {
+        noteDao.deleteAll()
+        noteDao.insertAll(notes.map { it.toEntity() })
+        log.info("replaceAll: заменено на {} заметок", notes.size)
     }
 }
