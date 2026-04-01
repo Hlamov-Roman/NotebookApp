@@ -21,7 +21,7 @@ fun AppNavigation(navController: NavHostController) {
         startDestination = NoteListDestination.route
     ) {
         composable(NoteListDestination.route) {
-            val viewModel: NoteListViewModel = viewModel()
+            val viewModel: NoteListViewModel = viewModel(factory = NoteListViewModel.Factory)
 
             NoteListScreen(
                 viewModel = viewModel,
@@ -44,7 +44,7 @@ fun AppNavigation(navController: NavHostController) {
                 }
             )
         ) {
-            val viewModel: EditNoteViewModel = viewModel()
+            val viewModel: EditNoteViewModel = viewModel(factory = EditNoteViewModel.Factory)
 
             EditNoteScreen(
                 viewModel = viewModel,
