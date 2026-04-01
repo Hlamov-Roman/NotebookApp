@@ -22,6 +22,8 @@ class NotesLocalDataSource(
 
     fun getAllNotes(): Flow<List<Note>> = _notesFlow.asStateFlow()
 
+    fun currentNotes(): List<Note> = _notesFlow.value
+
     fun getNoteById(uid: String): Flow<Note?> = _notesFlow.map { notes ->
         notes.find { it.uid == uid }
     }
@@ -34,6 +36,12 @@ class NotesLocalDataSource(
 
     fun deleteNote(uid: String) {
         notebook.delete(uid)
+        notebook.saveToFile(file)
+        refreshFlow()
+    }
+
+    fun replaceAll(notes: List<Note>) {
+        notebook.replaceAll(notes)
         notebook.saveToFile(file)
         refreshFlow()
     }

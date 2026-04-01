@@ -8,4 +8,5 @@ interface NoteRepository {
     fun getNoteById(uid: String): Flow<Note?>
     suspend fun saveNote(note: Note)
     suspend fun deleteNote(uid: String)
+    suspend fun syncNotes()
 }

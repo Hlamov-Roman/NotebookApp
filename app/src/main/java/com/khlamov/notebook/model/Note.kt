@@ -10,7 +10,10 @@ data class Note(
     val content: String,
     val color: Int = Color.WHITE,
     val importance: Importance = Importance.NORMAL,
-    val selfDestructDate: Date? = null
+    val selfDestructDate: Date? = null,
+    val done: Boolean = false,
+    val createdAt: Date = Date(),
+    val changedAt: Date = Date()
 ) {
     companion object
 }
