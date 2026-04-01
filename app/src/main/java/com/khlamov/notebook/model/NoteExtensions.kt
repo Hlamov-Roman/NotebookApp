@@ -23,6 +23,10 @@ val Note.json: JSONObject
             obj.put("selfDestructDate", selfDestructDate.time)
         }
 
+        obj.put("done", done)
+        obj.put("createdAt", createdAt.time)
+        obj.put("changedAt", changedAt.time)
+
         return obj
     }
 
@@ -46,13 +50,20 @@ fun Note.Companion.parse(json: JSONObject): Note? {
             null
         }
 
+        val done = json.optBoolean("done", false)
+        val createdAt = if (json.has("createdAt")) Date(json.getLong("createdAt")) else Date()
+        val changedAt = if (json.has("changedAt")) Date(json.getLong("changedAt")) else Date()
+
         Note(
             uid = uid,
             title = title,
             content = content,
             color = color,
             importance = importance,
-            selfDestructDate = selfDestructDate
+            selfDestructDate = selfDestructDate,
+            done = done,
+            createdAt = createdAt,
+            changedAt = changedAt
         )
     } catch (e: Exception) {
         null

@@ -24,6 +24,14 @@ class FileNotebook {
         log.info("addOrUpdate: uid={}, title='{}'", note.uid, note.title)
     }
 
+    fun replaceAll(notes: List<Note>) {
+        _notes.clear()
+        for (note in notes) {
+            _notes[note.uid] = note
+        }
+        log.info("replaceAll: заменено на {} заметок", notes.size)
+    }
+
     fun delete(uid: String) {
         val removed = _notes.remove(uid)
         if (removed != null) {

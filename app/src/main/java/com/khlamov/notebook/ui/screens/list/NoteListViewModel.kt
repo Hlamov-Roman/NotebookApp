@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.khlamov.notebook.data.ServiceLocator
 import com.khlamov.notebook.domain.usecase.DeleteNoteUseCase
 import com.khlamov.notebook.domain.usecase.GetAllNotesUseCase
+import com.khlamov.notebook.domain.usecase.SyncNotesUseCase
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -14,7 +16,8 @@ import kotlinx.coroutines.launch
 
 class NoteListViewModel(
     getAllNotesUseCase: GetAllNotesUseCase,
-    private val deleteNoteUseCase: DeleteNoteUseCase
+    private val deleteNoteUseCase: DeleteNoteUseCase,
+    private val syncNotesUseCase: SyncNotesUseCase
 ) : ViewModel() {
 
     val state: StateFlow<NoteListState> = getAllNotesUseCase()
@@ -25,9 +28,19 @@ class NoteListViewModel(
             initialValue = NoteListState.Loading
         )
 
+    init {
+        syncFromServer()
+    }
+
     fun deleteNote(uid: String) {
         viewModelScope.launch {
             deleteNoteUseCase(uid)
+        }
+    }
+
+    fun syncFromServer() {
+        viewModelScope.launch(Dispatchers.IO) {
+            syncNotesUseCase()
         }
     }
 
@@ -38,7 +51,8 @@ class NoteListViewModel(
                 val repository = ServiceLocator.noteRepository
                 return NoteListViewModel(
                     getAllNotesUseCase = GetAllNotesUseCase(repository),
-                    deleteNoteUseCase = DeleteNoteUseCase(repository)
+                    deleteNoteUseCase = DeleteNoteUseCase(repository),
+                    syncNotesUseCase = SyncNotesUseCase(repository)
                 ) as T
             }
         }
