@@ -2,6 +2,7 @@ package com.khlamov.notebook
 
 import android.graphics.Color
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -21,7 +24,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.khlamov.notebook.debug.PerformanceDemo
 import com.khlamov.notebook.model.Importance
 import com.khlamov.notebook.model.Note
 import com.khlamov.notebook.ui.theme.NotebookAppTheme
@@ -56,10 +61,19 @@ class MainActivity : ComponentActivity() {
         setContent {
             NotebookAppTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    NoteList(
-                        notes = testNotes,
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                    LazyColumn(
+                        modifier = Modifier
+                            .padding(innerPadding)
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(testNotes) { note ->
+                            NoteCard(note)
+                        }
+                        item {
+                            DebugButtons()
+                        }
+                    }
                 }
             }
         }
@@ -67,14 +81,52 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun NoteList(notes: List<Note>, modifier: Modifier = Modifier) {
-    LazyColumn(
-        modifier = modifier.padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        items(notes) { note ->
-            NoteCard(note)
+fun DebugButtons() {
+    val context = LocalContext.current
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = "Performance Demo",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(top = 8.dp)
+        )
+
+        DemoButton("Heavy Main Thread") {
+            PerformanceDemo.heavyWorkOnMainThread()
         }
+        DemoButton("Heavy Background Thread") {
+            PerformanceDemo.heavyWorkInBackground { ms ->
+                (context as ComponentActivity).runOnUiThread {
+                    Toast.makeText(context, "Фон: ${ms} мс", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        DemoButton("Inefficient Collections") {
+            PerformanceDemo.inefficientCollections()
+        }
+        DemoButton("Efficient Collections") {
+            PerformanceDemo.efficientCollections()
+        }
+        DemoButton("Leak Context") {
+            PerformanceDemo.leakContext(context)
+        }
+        DemoButton("Safe Context") {
+            PerformanceDemo.safeContext(context)
+        }
+    }
+}
+
+@Composable
+fun DemoButton(label: String, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+        )
+    ) {
+        Text(label)
     }
 }
 
